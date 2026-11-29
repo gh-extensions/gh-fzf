@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/gh-extensions/gh-fzf/compare/v0.15.0...v0.15.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* expand fzf placeholders in action footer messages ([36be023](https://github.com/gh-extensions/gh-fzf/commit/36be023c48201d34fca2a91f7f3f695086f27142))
+
 ## [0.15.0](https://github.com/gh-extensions/gh-fzf/compare/v0.14.1...v0.15.0) (2026-11-29)
 
 
