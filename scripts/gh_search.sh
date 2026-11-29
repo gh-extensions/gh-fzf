@@ -35,14 +35,22 @@ source "$_gh_search_source_dir/gh_core.sh"
 #   alt-v - View repository details in terminal
 #
 _gh_search_repos_list() {
-	local search_query
-	search_query=$(printf '%q' "${1:-}")
+	local initial_query="${1:-}"
 
 	local gh_search_cmd
 	gh_search_cmd="$_gh_search_source_dir/gh_search_cmd.sh"
 
 	local gh_search_footer
-	gh_search_footer="$_fzf_icon GitHub Repositories"
+	gh_search_footer=$(_gh_fzf_base_footer "GitHub Repositories")
+
+	local gh_core_cmd q_core q_footer
+	gh_core_cmd="$_gh_search_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_search_footer")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "SEARCH_REPO"
@@ -60,20 +68,30 @@ _gh_search_repos_list() {
 		_fzf_options+=(--bind "alt-v:execute(gh repo view {1})")
 	fi
 
+	local start_footer="$gh_search_footer"
+	[[ -n "$initial_query" ]] && start_footer=$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")
+
 	# Note: Using --disabled to disable fzf's fuzzy matching, allowing us to
 	# pass the query directly to GitHub's search API
+	local rc=0
 	fzf "${_fzf_options[@]}" \
 		--disabled \
-		--footer "$gh_search_footer" \
+		--query "$initial_query" \
+		--footer "$start_footer" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$gh_search_cmd repos-preview-help" \
-		--bind "start:reload:$gh_search_cmd repos $search_query" \
-		--bind "change:reload:sleep 0.1; $gh_search_cmd repos {q} || true" \
-		--bind "ctrl-o:change-footer($gh_search_footer $_fzf_split Opening in browser...)+execute-silent(gh repo view {1} --web)" \
-		--bind "ctrl-r:change-footer($gh_search_footer $_fzf_split Reloading...)+reload($gh_search_cmd repos {q})" \
-		--bind "load:change-footer($gh_search_footer)" \
-		--bind "alt-c:execute($_gh_search_source_dir/gh_repo_cmd.sh clone {1})" \
-		--bind "alt-h:toggle-preview"
+		--bind "start:reload-sync($gh_search_cmd repos {q})" \
+		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd repos {q})" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened {1} in browser' '' -- gh repo view {1} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd repos {q})" \
+		--bind "alt-c:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Cloning {1}...")~+bg-transform:$q_core run $q_footer 'Cloned {1}' '' -- $_gh_search_source_dir/gh_repo_cmd.sh clone {1}" \
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }
 
 # _gh_search_issues_list()
@@ -98,14 +116,22 @@ _gh_search_repos_list() {
 #   alt-v - View issue details in terminal
 #
 _gh_search_issues_list() {
-	local search_query
-	search_query=$(printf '%q' "${1:-}")
+	local initial_query="${1:-}"
 
 	local gh_search_cmd
 	gh_search_cmd="$_gh_search_source_dir/gh_search_cmd.sh"
 
 	local gh_search_footer
-	gh_search_footer="$_fzf_icon GitHub Issues"
+	gh_search_footer=$(_gh_fzf_base_footer "GitHub Issues")
+
+	local gh_core_cmd q_core q_footer
+	gh_core_cmd="$_gh_search_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_search_footer")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "SEARCH_ISSUE"
@@ -123,18 +149,28 @@ _gh_search_issues_list() {
 		_fzf_options+=(--bind "alt-v:execute(gh issue view {1} --repo {2})")
 	fi
 
+	local start_footer="$gh_search_footer"
+	[[ -n "$initial_query" ]] && start_footer=$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")
+
+	local rc=0
 	fzf "${_fzf_options[@]}" \
 		--disabled \
-		--footer "$gh_search_footer" \
+		--query "$initial_query" \
+		--footer "$start_footer" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$gh_search_cmd issues-preview-help" \
-		--bind "start:reload:$gh_search_cmd issues $search_query" \
-		--bind "change:reload:sleep 0.1; $gh_search_cmd issues {q} || true" \
-		--bind "ctrl-o:change-footer($gh_search_footer $_fzf_split Opening in browser...)+execute-silent(gh issue view {1} --repo {2} --web)" \
-		--bind "ctrl-r:change-footer($gh_search_footer $_fzf_split Reloading...)+reload($gh_search_cmd issues {q})" \
-		--bind "load:change-footer($gh_search_footer)" \
+		--bind "start:reload-sync($gh_search_cmd issues {q})" \
+		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd issues {q})" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening issue {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --repo {2} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd issues {q})" \
 		--bind "alt-c:execute(gh issue comment {1} --repo {2} --editor)" \
-		--bind "alt-h:toggle-preview"
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }
 
 # _gh_search_prs_list()
@@ -159,14 +195,22 @@ _gh_search_issues_list() {
 #   alt-v - View PR details in terminal
 #
 _gh_search_prs_list() {
-	local search_query
-	search_query=$(printf '%q' "${1:-}")
+	local initial_query="${1:-}"
 
 	local gh_search_cmd
 	gh_search_cmd="$_gh_search_source_dir/gh_search_cmd.sh"
 
 	local gh_search_footer
-	gh_search_footer="$_fzf_icon GitHub Pull Requests"
+	gh_search_footer=$(_gh_fzf_base_footer "GitHub Pull Requests")
+
+	local gh_core_cmd q_core q_footer
+	gh_core_cmd="$_gh_search_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_search_footer")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "SEARCH_PR"
@@ -184,17 +228,27 @@ _gh_search_prs_list() {
 		_fzf_options+=(--bind "alt-v:execute(gh pr view {1} --repo {2})")
 	fi
 
+	local start_footer="$gh_search_footer"
+	[[ -n "$initial_query" ]] && start_footer=$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")
+
+	local rc=0
 	fzf "${_fzf_options[@]}" --disabled \
-		--footer "$gh_search_footer" \
+		--query "$initial_query" \
+		--footer "$start_footer" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$gh_search_cmd prs-preview-help" \
-		--bind "start:reload:$gh_search_cmd prs $search_query" \
-		--bind "change:reload:sleep 0.1; $gh_search_cmd prs {q} || true" \
-		--bind "ctrl-o:change-footer($gh_search_footer $_fzf_split Opening in browser...)+execute-silent(gh pr view {1} --repo {2} --web)" \
-		--bind "ctrl-r:change-footer($gh_search_footer $_fzf_split Reloading...)+reload($gh_search_cmd prs {q})" \
-		--bind "load:change-footer($gh_search_footer)" \
+		--bind "start:reload-sync($gh_search_cmd prs {q})" \
+		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd prs {q})" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening PR {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --repo {2} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd prs {q})" \
 		--bind "alt-c:execute(gh pr comment {1} --repo {2} --editor)" \
-		--bind "alt-h:toggle-preview"
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }
 
 # _gh_search_list()

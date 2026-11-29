@@ -66,24 +66,24 @@ _gh_issue_list() {
 	fi
 
 	local gh_issue_repo
-	gh_issue_repo=$(_gh_get_repo)
+	gh_issue_repo=$(_gh_get_repo "$@")
 
 	local gh_issue_list_cmd
 	gh_issue_list_cmd="$_gh_issue_source_dir/gh_issue_cmd.sh"
-
-	local gh_issue_list
-	gh_issue_list=$("$gh_issue_list_cmd" "$@")
-
-	# Check if we got any issues
-	if [ -z "$gh_issue_list" ]; then
-		gum log --level warn "No GitHub Issues found. Make sure you're in a GitHub repository and have issues available."
-		return 1
-	fi
-
 	[ $# -gt 0 ] && gh_issue_list_cmd+="$(printf ' %q' "$@")"
 
 	local gh_issue_footer
-	gh_issue_footer="$_fzf_icon GitHub Issues $_fzf_split $gh_issue_repo"
+	gh_issue_footer=$(_gh_fzf_base_footer "GitHub Issues" "$gh_issue_repo")
+
+	local gh_core_cmd q_core q_footer q_list_cmd
+	gh_core_cmd="$_gh_issue_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_issue_footer")
+	q_list_cmd=$(printf '%q' "$gh_issue_list_cmd")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "ISSUE"
@@ -102,21 +102,28 @@ _gh_issue_list() {
 	fi
 
 	# Transform and present in fzf
-	echo "$gh_issue_list" | fzf "${_fzf_options[@]}" \
+	local rc=0
+	fzf "${_fzf_options[@]}" \
 		--accept-nth 1 --with-nth 1.. \
-		--footer "$gh_issue_footer" \
+		--footer "$(_gh_fzf_format_footer "$gh_issue_footer" warn "Loading...")" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$_gh_issue_source_dir/gh_issue_cmd.sh preview-help" \
-		--bind "load:change-footer($gh_issue_footer)" \
-		--bind "ctrl-o:change-footer($gh_issue_footer $_fzf_split Opening in browser...)+execute-silent(gh issue view {1} --web)" \
-		--bind "ctrl-r:change-footer($gh_issue_footer $_fzf_split Reloading...)+reload($gh_issue_list_cmd)" \
+		--bind "start:reload-sync($gh_issue_list_cmd)" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Opening issue {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Reloading...")~+reload-sync($gh_issue_list_cmd)" \
 		--bind "alt-c:execute(gh issue comment {1} --editor)" \
-		--bind "alt-e:execute(gh issue edit {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-x:change-footer($gh_issue_footer $_fzf_split Closing issue...)+execute-silent(gh issue close {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-r:change-footer($gh_issue_footer $_fzf_split Reopening issue...)+execute-silent(gh issue reopen {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-a:change-footer($gh_issue_footer $_fzf_split Assigning to @me...)+execute-silent(gh issue edit {1} --add-assignee @me)+reload($gh_issue_list_cmd)" \
-		--bind "alt-l:execute($_gh_issue_source_dir/gh_issue_cmd.sh add-label {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-p:change-footer($gh_issue_footer $_fzf_split Pinning issue...)+execute-silent(gh issue pin {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-u:change-footer($gh_issue_footer $_fzf_split Unpinning issue...)+execute-silent(gh issue unpin {1})+reload($gh_issue_list_cmd)" \
-		--bind "alt-h:toggle-preview"
+		--bind "alt-e:execute(gh issue edit {1})+reload-sync($gh_issue_list_cmd)" \
+		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Closing issue {1}...")~+bg-transform:$q_core run $q_footer 'Closed issue {1}' $q_list_cmd -- gh issue close {1}" \
+		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Reopening issue {1}...")~+bg-transform:$q_core run $q_footer 'Reopened issue {1}' $q_list_cmd -- gh issue reopen {1}" \
+		--bind "alt-a:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Assigning issue {1} to @me...")~+bg-transform:$q_core run $q_footer 'Assigned issue {1} to @me' $q_list_cmd -- gh issue edit {1} --add-assignee @me" \
+		--bind "alt-l:execute($_gh_issue_source_dir/gh_issue_cmd.sh add-label {1})+reload-sync($gh_issue_list_cmd)" \
+		--bind "alt-p:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Pinning issue {1}...")~+bg-transform:$q_core run $q_footer 'Pinned issue {1}' $q_list_cmd -- gh issue pin {1}" \
+		--bind "alt-u:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Unpinning issue {1}...")~+bg-transform:$q_core run $q_footer 'Unpinned issue {1}' $q_list_cmd -- gh issue unpin {1}" \
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }

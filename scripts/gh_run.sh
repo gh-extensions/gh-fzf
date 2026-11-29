@@ -63,24 +63,24 @@ _gh_run_list() {
 	fi
 
 	local gh_run_repo
-	gh_run_repo=$(_gh_get_repo)
+	gh_run_repo=$(_gh_get_repo "$@")
 
 	local gh_run_list_cmd
 	gh_run_list_cmd="$_gh_run_source_dir/gh_run_cmd.sh"
-
-	local gh_run_list
-	gh_run_list=$("$gh_run_list_cmd" "$@")
-
-	# Check if we got any runs
-	if [ -z "$gh_run_list" ]; then
-		gum log --level warn "No GitHub Runs found. Make sure you're in a GitHub repository and have workflow runs available."
-		return 1
-	fi
-
 	[ $# -gt 0 ] && gh_run_list_cmd+="$(printf ' %q' "$@")"
 
 	local gh_run_footer
-	gh_run_footer="$_fzf_icon GitHub Runs $_fzf_split $gh_run_repo"
+	gh_run_footer=$(_gh_fzf_base_footer "GitHub Runs" "$gh_run_repo")
+
+	local gh_core_cmd q_core q_footer q_list_cmd
+	gh_core_cmd="$_gh_run_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_run_footer")
+	q_list_cmd=$(printf '%q' "$gh_run_list_cmd")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "RUN"
@@ -101,17 +101,24 @@ _gh_run_list() {
 	fi
 
 	# Transform and present in fzf
-	echo "$gh_run_list" | fzf "${_fzf_options[@]}" \
+	local rc=0
+	fzf "${_fzf_options[@]}" \
 		--accept-nth -1 --with-nth 1.. \
-		--footer "$gh_run_footer" \
+		--footer "$(_gh_fzf_format_footer "$gh_run_footer" warn "Loading...")" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$_gh_run_source_dir/gh_run_cmd.sh preview-help" \
-		--bind "load:change-footer($gh_run_footer)" \
-		--bind "ctrl-o:change-footer($gh_run_footer $_fzf_split Opening in browser...)+execute-silent(gh run view {-1} --web)" \
-		--bind "ctrl-r:change-footer($gh_run_footer $_fzf_split Reloading...)+reload($gh_run_list_cmd)" \
-		--bind "alt-x:change-footer($gh_run_footer $_fzf_split Cancelling run...)+execute-silent(gh run cancel {-1})+reload($gh_run_list_cmd)" \
-		--bind "alt-r:change-footer($gh_run_footer $_fzf_split Rerunning...)+execute-silent(gh run rerun {-1})+reload($gh_run_list_cmd)" \
-		--bind "alt-d:change-footer($gh_run_footer $_fzf_split Downloading artifacts...)+execute-silent(gh run download {-1})" \
-		--bind "alt-l:execute(gh run view {-1} --log | gum pager)" \
-		--bind "alt-h:toggle-preview"
+		--bind "start:reload-sync($gh_run_list_cmd)" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Opening run {-1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened run {-1} in browser' '' -- gh run view {-1} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Reloading...")~+reload-sync($gh_run_list_cmd)" \
+		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Cancelling run {-1}...")~+bg-transform:$q_core run $q_footer 'Cancelled run {-1}' $q_list_cmd -- gh run cancel {-1}" \
+		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Rerunning {-1}...")~+bg-transform:$q_core run $q_footer 'Reran {-1}' $q_list_cmd -- gh run rerun {-1}" \
+		--bind "alt-d:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Downloading artifacts for {-1}...")~+bg-transform:$q_core run $q_footer 'Downloaded artifacts for {-1}' '' -- gh run download {-1}" \
+		--bind "alt-l:execute($_gh_run_source_dir/gh_run_cmd.sh view-log {-1})" \
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }

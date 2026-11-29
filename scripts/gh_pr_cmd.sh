@@ -41,8 +41,8 @@ _gh_pr_list_cmd() {
 
 	pr_template=$(cat "$_gh_pr_cmd_source_dir/../templates/gh_pr_list.tmpl")
 
-	# Query GitHub for pull requests with spinner feedback
-	gum spin --title "Loading GitHub Pull Requests..." -- \
+	# Query GitHub for pull requests (inline indicator handled by fzf)
+	_gh_fzf_exec_list \
 		gh pr list "${_gh_fzf_filtered_args[@]}" --json "$pr_columns" --template "$pr_template"
 }
 

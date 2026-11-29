@@ -71,22 +71,20 @@ _gh_repo_list() {
 	fi
 
 	local gh_repo_list_cmd
-	gh_repo_list_cmd="$_gh_repo_source_dir/gh_repo_cmd.sh"
-
-	local gh_repo_list
-	gh_repo_list=$("$gh_repo_list_cmd" list "$@")
-
-	# Check if we got any repositories
-	if [ -z "$gh_repo_list" ]; then
-		gum log --level warn "No GitHub Repositories found. Make sure you're authenticated with GitHub CLI."
-		return 1
-	fi
-
-	gh_repo_list_cmd+=" list"
+	gh_repo_list_cmd="$_gh_repo_source_dir/gh_repo_cmd.sh list"
 	[ $# -gt 0 ] && gh_repo_list_cmd+="$(printf ' %q' "$@")"
 
 	local gh_repo_footer
-	gh_repo_footer="$_fzf_icon GitHub Repositories $_fzf_split $gh_repo_owner"
+	gh_repo_footer=$(_gh_fzf_base_footer "GitHub Repositories" "$gh_repo_owner")
+
+	local gh_core_cmd q_core q_footer
+	gh_core_cmd="$_gh_repo_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_repo_footer")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "REPO"
@@ -105,15 +103,22 @@ _gh_repo_list() {
 	fi
 
 	# Transform and present in fzf
-	echo "$gh_repo_list" | fzf "${_fzf_options[@]}" \
+	local rc=0
+	fzf "${_fzf_options[@]}" \
 		--accept-nth 1 --with-nth 1.. \
-		--footer "$gh_repo_footer" \
+		--footer "$(_gh_fzf_format_footer "$gh_repo_footer" warn "Loading...")" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$_gh_repo_source_dir/gh_repo_cmd.sh preview-help" \
-		--bind "load:change-footer($gh_repo_footer)" \
-		--bind "ctrl-o:change-footer($gh_repo_footer $_fzf_split Opening in browser...)+execute-silent(gh repo view {1} --web)" \
-		--bind "ctrl-r:change-footer($gh_repo_footer $_fzf_split Reloading...)+reload($gh_repo_list_cmd)" \
-		--bind "alt-c:execute($_gh_repo_source_dir/gh_repo_cmd.sh clone {1})" \
-		--bind "alt-f:execute($_gh_repo_source_dir/gh_repo_cmd.sh fork {1})" \
-		--bind "alt-h:toggle-preview"
+		--bind "start:reload-sync($gh_repo_list_cmd)" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_repo_footer" warn "Opening {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened {1} in browser' '' -- gh repo view {1} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_repo_footer" warn "Reloading...")~+reload-sync($gh_repo_list_cmd)" \
+		--bind "alt-c:change-footer~$(_gh_fzf_format_footer "$gh_repo_footer" warn "Cloning {1}...")~+bg-transform:$q_core run $q_footer 'Cloned {1}' '' -- $_gh_repo_source_dir/gh_repo_cmd.sh clone {1}" \
+		--bind "alt-f:change-footer~$(_gh_fzf_format_footer "$gh_repo_footer" warn "Forking {1}...")~+bg-transform:$q_core run $q_footer 'Forked and cloned {1}' '' -- $_gh_repo_source_dir/gh_repo_cmd.sh fork {1}" \
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }

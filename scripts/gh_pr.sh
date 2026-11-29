@@ -62,24 +62,24 @@ _gh_pr_list() {
 	fi
 
 	local gh_pr_repo
-	gh_pr_repo=$(_gh_get_repo)
+	gh_pr_repo=$(_gh_get_repo "$@")
 
 	local gh_pr_list_cmd
 	gh_pr_list_cmd="$_gh_pr_source_dir/gh_pr_cmd.sh"
-
-	local gh_pr_list
-	gh_pr_list=$("$gh_pr_list_cmd" "$@")
-
-	# Check if we got any pull requests
-	if [ -z "$gh_pr_list" ]; then
-		gum log --level warn "No GitHub Pull Requests found. Make sure you're in a GitHub repository and have pull requests available."
-		return 1
-	fi
-
 	[ $# -gt 0 ] && gh_pr_list_cmd+="$(printf ' %q' "$@")"
 
 	local gh_pr_footer
-	gh_pr_footer="$_fzf_icon GitHub Pull Requests $_fzf_split $gh_pr_repo"
+	gh_pr_footer=$(_gh_fzf_base_footer "GitHub Pull Requests" "$gh_pr_repo")
+
+	local gh_core_cmd q_core q_footer q_list_cmd
+	gh_core_cmd="$_gh_pr_source_dir/gh_core.sh"
+	q_core=$(printf '%q' "$gh_core_cmd")
+	q_footer=$(printf '%q' "$gh_pr_footer")
+	q_list_cmd=$(printf '%q' "$gh_pr_list_cmd")
+
+	local state_dir
+	state_dir=$(mktemp -d "${TMPDIR:-/tmp}/gh-fzf.XXXXXX")
+	export GH_FZF_STATE_DIR="$state_dir"
 
 	# Build fzf options with user-provided flags
 	_gh_fzf_options "PR"
@@ -100,20 +100,27 @@ _gh_pr_list() {
 	fi
 
 	# Transform and present in fzf
-	echo "$gh_pr_list" | fzf "${_fzf_options[@]}" \
+	local rc=0
+	fzf "${_fzf_options[@]}" \
 		--accept-nth 1 --with-nth 1.. \
-		--footer "$gh_pr_footer" \
+		--footer "$(_gh_fzf_format_footer "$gh_pr_footer" warn "Loading...")" \
 		--preview-label " Keyboard Shortcuts " \
 		--preview "$_gh_pr_source_dir/gh_pr_cmd.sh preview-help" \
-		--bind "load:change-footer($gh_pr_footer)" \
-		--bind "ctrl-o:change-footer($gh_pr_footer $_fzf_split Opening in browser...)+execute-silent(gh pr view {1} --web)" \
-		--bind "ctrl-r:change-footer($gh_pr_footer $_fzf_split Reloading...)+reload($gh_pr_list_cmd)" \
-		--bind "ctrl-w:change-footer($gh_pr_footer $_fzf_split Opening checks in browser...)+execute-silent(gh pr checks {1} --web)" \
+		--bind "start:reload-sync($gh_pr_list_cmd)" \
+		--bind "load:transform:$q_core footer $q_footer" \
+		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Opening PR {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --web" \
+		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Reloading...")~+reload-sync($gh_pr_list_cmd)" \
+		--bind "ctrl-w:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Opening checks for {1}...")~+bg-transform:$q_core run $q_footer 'Opened checks for {1}' '' -- gh pr checks {1} --web" \
 		--bind "alt-c:execute(gh pr comment {1} --editor)" \
-		--bind "alt-a:change-footer($gh_pr_footer $_fzf_split Approving PR...)+execute-silent(gh pr review {1} --approve -c 'LGTM')+reload($gh_pr_list_cmd)" \
-		--bind "alt-e:change-footer($gh_pr_footer $_fzf_split Editing PR...)+execute(gh pr edit {1})+reload($gh_pr_list_cmd)" \
-		--bind "alt-r:change-footer($gh_pr_footer $_fzf_split Marking PR as ready...)+execute-silent(gh pr ready {1})+reload($gh_pr_list_cmd)" \
-		--bind "alt-x:change-footer($gh_pr_footer $_fzf_split Closing PR...)+execute-silent(gh pr close {1})+reload($gh_pr_list_cmd)" \
-		--bind "alt-m:change-footer($gh_pr_footer $_fzf_split Merging PR...)+execute-silent(gh pr merge -r -d {1})+reload($gh_pr_list_cmd)" \
-		--bind "alt-h:toggle-preview"
+		--bind "alt-a:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Approving PR {1}...")~+bg-transform:$q_core run $q_footer 'Approved PR {1}' $q_list_cmd -- gh pr review {1} --approve -c 'LGTM'" \
+		--bind "alt-e:execute(gh pr edit {1})+reload-sync($gh_pr_list_cmd)" \
+		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Marking PR {1} as ready...")~+bg-transform:$q_core run $q_footer 'Marked PR {1} as ready' $q_list_cmd -- gh pr ready {1}" \
+		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Closing PR {1}...")~+bg-transform:$q_core run $q_footer 'Closed PR {1}' $q_list_cmd -- gh pr close {1}" \
+		--bind "alt-m:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Merging PR {1}...")~+bg-transform:$q_core run $q_footer 'Merged PR {1}' $q_list_cmd -- gh pr merge -r -d {1}" \
+		--bind "alt-h:toggle-preview" \
+		</dev/null || rc=$?
+
+	rm -rf "$state_dir"
+	unset GH_FZF_STATE_DIR
+	return $rc
 }

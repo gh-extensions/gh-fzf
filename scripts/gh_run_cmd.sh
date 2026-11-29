@@ -39,9 +39,22 @@ _gh_run_list_cmd() {
 
 	run_template=$(cat "$_gh_run_cmd_source_dir/../templates/gh_run_list.tmpl")
 
-	# Query GitHub for workflow runs with spinner feedback
-	gum spin --title "Loading GitHub Runs..." -- \
+	# Query GitHub for workflow runs (inline indicator handled by fzf)
+	_gh_fzf_exec_list \
 		gh run list "${_gh_fzf_filtered_args[@]}" --json "$run_columns" --template "$run_template"
+}
+
+# _gh_run_view_log_cmd()
+#
+# Fetch workflow run logs with a spinner before opening gum pager
+#
+_gh_run_view_log_cmd() {
+	local run_id="$1"
+	local log_output
+	if ! log_output=$(gum spin --title "Loading Run Logs..." -- gh run view "$run_id" --log); then
+		return 1
+	fi
+	printf '%s\n' "$log_output" | gum pager
 }
 
 # _gh_run_preview_help()
@@ -83,6 +96,10 @@ main() {
 	case "$subcommand" in
 	preview-help)
 		_gh_run_preview_help
+		;;
+	view-log)
+		shift
+		_gh_run_view_log_cmd "$@"
 		;;
 	*)
 		_gh_run_list_cmd "$@"

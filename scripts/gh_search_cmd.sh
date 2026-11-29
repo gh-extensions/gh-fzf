@@ -33,6 +33,7 @@ _gh_search_repos_cmd() {
 
 	# Handle empty query
 	if [ -z "$query" ]; then
+		_gh_fzf_clear_status
 		echo "Type to search repositories across GitHub..."
 		return 0
 	fi
@@ -41,14 +42,12 @@ _gh_search_repos_cmd() {
 	local search_template
 	search_template=$(cat "$_gh_search_cmd_source_dir/../templates/gh_search_repos.tmpl")
 
-	# Execute search (without spinner - would interfere with live updates)
-	gh search repos "$query" \
+	# Execute search with inline error reporting
+	_gh_fzf_exec_list \
+		gh search repos "$query" \
 		--limit 30 \
 		--json "fullName,description,stargazersCount,language,updatedAt" \
-		--template "$search_template" || {
-		echo "Search failed. Try a different query or check your network connection." >&2
-		return 1
-	}
+		--template "$search_template"
 }
 
 # _gh_search_issues_cmd()
@@ -70,6 +69,7 @@ _gh_search_issues_cmd() {
 
 	# Handle empty query
 	if [ -z "$query" ]; then
+		_gh_fzf_clear_status
 		echo "Type to search issues across GitHub..."
 		return 0
 	fi
@@ -78,14 +78,12 @@ _gh_search_issues_cmd() {
 	local search_template
 	search_template=$(cat "$_gh_search_cmd_source_dir/../templates/gh_search_issues.tmpl")
 
-	# Execute search
-	gh search issues "$query" \
+	# Execute search with inline error reporting
+	_gh_fzf_exec_list \
+		gh search issues "$query" \
 		--limit 30 \
 		--json "number,title,repository,state,author,createdAt" \
-		--template "$search_template" || {
-		echo "Search failed. Try a different query or check your network connection." >&2
-		return 1
-	}
+		--template "$search_template"
 }
 
 # _gh_search_prs_cmd()
@@ -107,6 +105,7 @@ _gh_search_prs_cmd() {
 
 	# Handle empty query
 	if [ -z "$query" ]; then
+		_gh_fzf_clear_status
 		echo "Type to search pull requests across GitHub..."
 		return 0
 	fi
@@ -115,14 +114,12 @@ _gh_search_prs_cmd() {
 	local search_template
 	search_template=$(cat "$_gh_search_cmd_source_dir/../templates/gh_search_prs.tmpl")
 
-	# Execute search
-	gh search prs "$query" \
+	# Execute search with inline error reporting
+	_gh_fzf_exec_list \
+		gh search prs "$query" \
 		--limit 30 \
 		--json "number,title,repository,state,author,isDraft,createdAt" \
-		--template "$search_template" || {
-		echo "Search failed. Try a different query or check your network connection." >&2
-		return 1
-	}
+		--template "$search_template"
 }
 
 _gh_search_repos_preview_help() {

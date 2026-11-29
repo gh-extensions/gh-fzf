@@ -46,8 +46,8 @@ _gh_issue_list_cmd() {
 
 	issue_template=$(cat "$_gh_issue_cmd_source_dir/../templates/gh_issue_list.tmpl")
 
-	# Query GitHub for issues with spinner feedback
-	gum spin --title "Loading GitHub Issues..." -- \
+	# Query GitHub for issues (inline indicator handled by fzf)
+	_gh_fzf_exec_list \
 		gh issue list "${_gh_fzf_filtered_args[@]}" --json "$issue_columns" --template "$issue_template"
 }
 
@@ -89,7 +89,8 @@ _gh_issue_add_label_cmd() {
 		return 1
 	fi
 
-	gh issue edit "$issue_number" --add-label "$label"
+	gum spin --title "Adding label '$label' to GitHub Issue $issue_number..." -- \
+		gh issue edit "$issue_number" --add-label "$label"
 }
 
 # _gh_issue_preview_help()

@@ -14,7 +14,7 @@ gives you a fast, keyboard-driven interface to everything in your repo.
 - [GitHub CLI](https://cli.github.com/) (`gh`)
 - [Bash](https://www.gnu.org/software/bash/) 4.4+ (`bash`)
 - [Gum](https://github.com/charmbracelet/gum) (`gum`)
-- [fzf](https://github.com/junegunn/fzf) (`fzf`)
+- [fzf](https://github.com/junegunn/fzf) 0.62+ (`fzf`)
 
 **macOS (Homebrew):**
 

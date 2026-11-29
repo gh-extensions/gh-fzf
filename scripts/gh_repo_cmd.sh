@@ -70,12 +70,9 @@ _gh_repo_clone() {
 	if [ -n "$repo_path" ]; then
 		local clone_dir="$repo_path/github.com/$repo"
 		mkdir -p "$(dirname "$clone_dir")"
-		# process substitution to show spinner while cloning
-		gum spin --title "Cloning $repo to $clone_dir..." -- \
-			gh repo clone "$repo" "$clone_dir"
+		gh repo clone "$repo" "$clone_dir"
 	else
-		gum spin --title "Cloning $repo..." -- \
-			gh repo clone "$repo"
+		gh repo clone "$repo"
 	fi
 }
 
@@ -100,7 +97,7 @@ _gh_repo_fork() {
 	local owner
 	owner=$(gh api user -q '.login' 2>/dev/null || true)
 	if [[ -z "$owner" ]]; then
-		gum log --level error "Failed to detect GitHub username"
+		echo "Failed to detect GitHub username" >&2
 		return 1
 	fi
 
@@ -113,13 +110,10 @@ _gh_repo_fork() {
 		local fork_dir="$repo_path/github.com/$owner/$fork_name"
 		mkdir -p "$(dirname "$fork_dir")"
 		# Fork without cloning, then clone to the target directory
-		gum spin --title "Forking $repo..." -- \
-			gh repo fork "$repo" --clone=false --fork-name "$fork_name"
-		gum spin --title "Cloning $owner/$fork_name to $fork_dir..." -- \
-			gh repo clone "$owner/$fork_name" "$fork_dir"
+		gh repo fork "$repo" --clone=false --fork-name "$fork_name"
+		gh repo clone "$owner/$fork_name" "$fork_dir"
 	else
-		gum spin --title "Forking and cloning $repo..." --show-stderr -- \
-			gh repo fork "$repo" --clone
+		gh repo fork "$repo" --clone
 	fi
 }
 
@@ -146,8 +140,8 @@ _gh_repo_list_cmd() {
 
 	repo_template=$(cat "$_gh_repo_cmd_source_dir/../templates/gh_repo_list.tmpl")
 
-	# Query GitHub for repositories with spinner feedback
-	gum spin --title "Loading GitHub Repositories..." -- \
+	# Query GitHub for repositories (inline indicator handled by fzf)
+	_gh_fzf_exec_list \
 		gh repo list "${_gh_fzf_filtered_args[@]}" --json "$repo_columns" --template "$repo_template"
 }
 

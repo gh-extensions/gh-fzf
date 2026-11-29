@@ -18,6 +18,14 @@ _check_dependencies() {
 	fi
 	if ! command -v fzf &>/dev/null; then
 		missing+=("fzf     — https://github.com/junegunn/fzf")
+	else
+		local fzf_ver fzf_major fzf_minor
+		fzf_ver=$(fzf --version | awk '{print $1}')
+		IFS=. read -r fzf_major fzf_minor _ <<<"$fzf_ver"
+		if [[ "${fzf_major:-0}" -eq 0 && "${fzf_minor:-0}" -lt 62 ]]; then
+			echo "gh-fzf: requires fzf 0.62+ (found ${fzf_ver})" >&2
+			exit 1
+		fi
 	fi
 	if ! command -v gum &>/dev/null; then
 		missing+=("gum     — https://github.com/charmbracelet/gum")
@@ -288,6 +296,8 @@ main() {
 	fi
 	# Export the flags
 	export GH_FZF_FLAGS
+	export GH_FORCE_TTY="${GH_FORCE_TTY:-100%}"
+	export CLICOLOR_FORCE="${CLICOLOR_FORCE:-1}"
 
 	# Dispatch to command with remaining args
 	case $cmd in
