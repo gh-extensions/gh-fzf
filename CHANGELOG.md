@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/gh-extensions/gh-fzf/compare/v0.14.1...v0.15.0) (2026-11-29)
+
+
+### Features
+
+* inline gh CLI loading and action indicators in fzf ([85c29c5](https://github.com/gh-extensions/gh-fzf/commit/85c29c562d25c6f1c7e430b08fbf4aacb43fde4a))
+
 ## [0.14.1](https://github.com/gh-extensions/gh-fzf/compare/v0.14.0...v0.14.1) (2026-11-26)
 
 
