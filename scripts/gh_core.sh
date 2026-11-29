@@ -357,6 +357,9 @@ main() {
 	footer)
 		_gh_fzf_footer_action "$@"
 		;;
+	format-footer)
+		_gh_fzf_format_footer "$@"
+		;;
 	clear-status)
 		_gh_fzf_clear_status
 		;;
@@ -364,7 +367,7 @@ main() {
 		_gh_fzf_run_action "$@"
 		;;
 	*)
-		echo "Usage: $0 {footer|clear-status|run} ..." >&2
+		echo "Usage: $0 {footer|format-footer|clear-status|run} ..." >&2
 		exit 1
 		;;
 	esac

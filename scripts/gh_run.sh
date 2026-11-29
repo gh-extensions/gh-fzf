@@ -109,11 +109,11 @@ _gh_run_list() {
 		--preview "$_gh_run_source_dir/gh_run_cmd.sh preview-help" \
 		--bind "start:reload-sync($gh_run_list_cmd)" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Opening run {-1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened run {-1} in browser' '' -- gh run view {-1} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening run {-1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened run {-1} in browser' '' -- gh run view {-1} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Reloading...")~+reload-sync($gh_run_list_cmd)" \
-		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Cancelling run {-1}...")~+bg-transform:$q_core run $q_footer 'Cancelled run {-1}' $q_list_cmd -- gh run cancel {-1}" \
-		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Rerunning {-1}...")~+bg-transform:$q_core run $q_footer 'Reran {-1}' $q_list_cmd -- gh run rerun {-1}" \
-		--bind "alt-d:change-footer~$(_gh_fzf_format_footer "$gh_run_footer" warn "Downloading artifacts for {-1}...")~+bg-transform:$q_core run $q_footer 'Downloaded artifacts for {-1}' '' -- gh run download {-1}" \
+		--bind "alt-x:transform-footer~$q_core format-footer $q_footer warn 'Cancelling run {-1}...'~+bg-transform:$q_core run $q_footer 'Cancelled run {-1}' $q_list_cmd -- gh run cancel {-1}" \
+		--bind "alt-r:transform-footer~$q_core format-footer $q_footer warn 'Rerunning {-1}...'~+bg-transform:$q_core run $q_footer 'Reran {-1}' $q_list_cmd -- gh run rerun {-1}" \
+		--bind "alt-d:transform-footer~$q_core format-footer $q_footer warn 'Downloading artifacts for {-1}...'~+bg-transform:$q_core run $q_footer 'Downloaded artifacts for {-1}' '' -- gh run download {-1}" \
 		--bind "alt-l:execute($_gh_run_source_dir/gh_run_cmd.sh view-log {-1})" \
 		--bind "alt-h:toggle-preview" \
 		</dev/null || rc=$?

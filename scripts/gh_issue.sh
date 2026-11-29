@@ -110,16 +110,16 @@ _gh_issue_list() {
 		--preview "$_gh_issue_source_dir/gh_issue_cmd.sh preview-help" \
 		--bind "start:reload-sync($gh_issue_list_cmd)" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Opening issue {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening issue {1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Reloading...")~+reload-sync($gh_issue_list_cmd)" \
 		--bind "alt-c:execute(gh issue comment {1} --editor)" \
 		--bind "alt-e:execute(gh issue edit {1})+reload-sync($gh_issue_list_cmd)" \
-		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Closing issue {1}...")~+bg-transform:$q_core run $q_footer 'Closed issue {1}' $q_list_cmd -- gh issue close {1}" \
-		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Reopening issue {1}...")~+bg-transform:$q_core run $q_footer 'Reopened issue {1}' $q_list_cmd -- gh issue reopen {1}" \
-		--bind "alt-a:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Assigning issue {1} to @me...")~+bg-transform:$q_core run $q_footer 'Assigned issue {1} to @me' $q_list_cmd -- gh issue edit {1} --add-assignee @me" \
+		--bind "alt-x:transform-footer~$q_core format-footer $q_footer warn 'Closing issue {1}...'~+bg-transform:$q_core run $q_footer 'Closed issue {1}' $q_list_cmd -- gh issue close {1}" \
+		--bind "alt-r:transform-footer~$q_core format-footer $q_footer warn 'Reopening issue {1}...'~+bg-transform:$q_core run $q_footer 'Reopened issue {1}' $q_list_cmd -- gh issue reopen {1}" \
+		--bind "alt-a:transform-footer~$q_core format-footer $q_footer warn 'Assigning issue {1} to @me...'~+bg-transform:$q_core run $q_footer 'Assigned issue {1} to @me' $q_list_cmd -- gh issue edit {1} --add-assignee @me" \
 		--bind "alt-l:execute($_gh_issue_source_dir/gh_issue_cmd.sh add-label {1})+reload-sync($gh_issue_list_cmd)" \
-		--bind "alt-p:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Pinning issue {1}...")~+bg-transform:$q_core run $q_footer 'Pinned issue {1}' $q_list_cmd -- gh issue pin {1}" \
-		--bind "alt-u:change-footer~$(_gh_fzf_format_footer "$gh_issue_footer" warn "Unpinning issue {1}...")~+bg-transform:$q_core run $q_footer 'Unpinned issue {1}' $q_list_cmd -- gh issue unpin {1}" \
+		--bind "alt-p:transform-footer~$q_core format-footer $q_footer warn 'Pinning issue {1}...'~+bg-transform:$q_core run $q_footer 'Pinned issue {1}' $q_list_cmd -- gh issue pin {1}" \
+		--bind "alt-u:transform-footer~$q_core format-footer $q_footer warn 'Unpinning issue {1}...'~+bg-transform:$q_core run $q_footer 'Unpinned issue {1}' $q_list_cmd -- gh issue unpin {1}" \
 		--bind "alt-h:toggle-preview" \
 		</dev/null || rc=$?
 

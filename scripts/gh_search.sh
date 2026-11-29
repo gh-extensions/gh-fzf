@@ -83,9 +83,9 @@ _gh_search_repos_list() {
 		--bind "start:reload-sync($gh_search_cmd repos {q})" \
 		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd repos {q})" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened {1} in browser' '' -- gh repo view {1} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening {1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened {1} in browser' '' -- gh repo view {1} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd repos {q})" \
-		--bind "alt-c:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Cloning {1}...")~+bg-transform:$q_core run $q_footer 'Cloned {1}' '' -- $_gh_search_source_dir/gh_repo_cmd.sh clone {1}" \
+		--bind "alt-c:transform-footer~$q_core format-footer $q_footer warn 'Cloning {1}...'~+bg-transform:$q_core run $q_footer 'Cloned {1}' '' -- $_gh_search_source_dir/gh_repo_cmd.sh clone {1}" \
 		--bind "alt-h:toggle-preview" \
 		</dev/null || rc=$?
 
@@ -162,7 +162,7 @@ _gh_search_issues_list() {
 		--bind "start:reload-sync($gh_search_cmd issues {q})" \
 		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd issues {q})" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening issue {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --repo {2} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening issue {1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened issue {1} in browser' '' -- gh issue view {1} --repo {2} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd issues {q})" \
 		--bind "alt-c:execute(gh issue comment {1} --repo {2} --editor)" \
 		--bind "alt-h:toggle-preview" \
@@ -240,7 +240,7 @@ _gh_search_prs_list() {
 		--bind "start:reload-sync($gh_search_cmd prs {q})" \
 		--bind "change:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Searching...")~+reload-sync(sleep 0.3; $gh_search_cmd prs {q})" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Opening PR {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --repo {2} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening PR {1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --repo {2} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_search_footer" warn "Reloading...")~+reload-sync($gh_search_cmd prs {q})" \
 		--bind "alt-c:execute(gh pr comment {1} --repo {2} --editor)" \
 		--bind "alt-h:toggle-preview" \

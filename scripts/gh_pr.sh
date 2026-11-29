@@ -108,15 +108,15 @@ _gh_pr_list() {
 		--preview "$_gh_pr_source_dir/gh_pr_cmd.sh preview-help" \
 		--bind "start:reload-sync($gh_pr_list_cmd)" \
 		--bind "load:transform:$q_core footer $q_footer" \
-		--bind "ctrl-o:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Opening PR {1} in browser...")~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --web" \
+		--bind "ctrl-o:transform-footer~$q_core format-footer $q_footer warn 'Opening PR {1} in browser...'~+bg-transform:$q_core run $q_footer 'Opened PR {1} in browser' '' -- gh pr view {1} --web" \
 		--bind "ctrl-r:execute-silent($q_core clear-status)+change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Reloading...")~+reload-sync($gh_pr_list_cmd)" \
-		--bind "ctrl-w:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Opening checks for {1}...")~+bg-transform:$q_core run $q_footer 'Opened checks for {1}' '' -- gh pr checks {1} --web" \
+		--bind "ctrl-w:transform-footer~$q_core format-footer $q_footer warn 'Opening checks for {1}...'~+bg-transform:$q_core run $q_footer 'Opened checks for {1}' '' -- gh pr checks {1} --web" \
 		--bind "alt-c:execute(gh pr comment {1} --editor)" \
-		--bind "alt-a:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Approving PR {1}...")~+bg-transform:$q_core run $q_footer 'Approved PR {1}' $q_list_cmd -- gh pr review {1} --approve -c 'LGTM'" \
+		--bind "alt-a:transform-footer~$q_core format-footer $q_footer warn 'Approving PR {1}...'~+bg-transform:$q_core run $q_footer 'Approved PR {1}' $q_list_cmd -- gh pr review {1} --approve -c 'LGTM'" \
 		--bind "alt-e:execute(gh pr edit {1})+reload-sync($gh_pr_list_cmd)" \
-		--bind "alt-r:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Marking PR {1} as ready...")~+bg-transform:$q_core run $q_footer 'Marked PR {1} as ready' $q_list_cmd -- gh pr ready {1}" \
-		--bind "alt-x:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Closing PR {1}...")~+bg-transform:$q_core run $q_footer 'Closed PR {1}' $q_list_cmd -- gh pr close {1}" \
-		--bind "alt-m:change-footer~$(_gh_fzf_format_footer "$gh_pr_footer" warn "Merging PR {1}...")~+bg-transform:$q_core run $q_footer 'Merged PR {1}' $q_list_cmd -- gh pr merge -r -d {1}" \
+		--bind "alt-r:transform-footer~$q_core format-footer $q_footer warn 'Marking PR {1} as ready...'~+bg-transform:$q_core run $q_footer 'Marked PR {1} as ready' $q_list_cmd -- gh pr ready {1}" \
+		--bind "alt-x:transform-footer~$q_core format-footer $q_footer warn 'Closing PR {1}...'~+bg-transform:$q_core run $q_footer 'Closed PR {1}' $q_list_cmd -- gh pr close {1}" \
+		--bind "alt-m:transform-footer~$q_core format-footer $q_footer warn 'Merging PR {1}...'~+bg-transform:$q_core run $q_footer 'Merged PR {1}' $q_list_cmd -- gh pr merge -r -d {1}" \
 		--bind "alt-h:toggle-preview" \
 		</dev/null || rc=$?
 
